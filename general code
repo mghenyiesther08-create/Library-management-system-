@@ -1,0 +1,249 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <limits> // Required for input validation
+
+using namespace std;
+
+// Class to represent a single Book
+class Book {
+private:
+    string isbn;
+    string title;
+    string author;
+    bool isBorrowed;
+
+public:
+    // Constructor
+    Book(string isbn, string title, string author)
+        : isbn(isbn), title(title), author(author), isBorrowed(false) {}
+
+    // Getters and setters
+    string getIsbn() const { return isbn; }
+    string getTitle() const { return title; }
+    string getAuthor() const { return author; }
+    bool getIsBorrowed() const { return isBorrowed; }
+
+    void borrowBook() { isBorrowed = true; }
+    void returnBook() { isBorrowed = false; }
+
+    // Display book details
+    void display() const {
+        cout << "ISBN: " << isbn << ", Title: \"" << title
+             << "\", Author: " << author
+             << ", Status: " << (isBorrowed ? "Borrowed" : "Available") << endl;
+    }
+};
+
+// Class to represent a User
+class User {
+private:
+    int id;
+    string name;
+    vector<string> borrowedIsbns; // Stores ISBNs of borrowed books
+
+public:
+    // Constructor
+    User(int id, string name) : id(id), name(name) {}
+
+    // Getters
+    int getId() const { return id; }
+    string getName() const { return name; }
+    const vector<string>& getBorrowedIsbns() const { return borrowedIsbns; }
+
+    // User actions
+    void borrowBook(string isbn) { borrowedIsbns.push_back(isbn); }
+    void returnBook(string isbn) {
+        // Remove the ISBN from the user's borrowed list
+        borrowedIsbns.erase(remove(borrowedIsbns.begin(), borrowedIsbns.end(), isbn), borrowedIsbns.end());
+    }
+
+    // Display user details
+    void display() const {
+        cout << "User ID: " << id << ", Name: " << name
+             << ", Books borrowed: " << borrowedIsbns.size() << endl;
+    }
+};
+
+// Class to manage the entire Library system
+class Library {
+private:
+    vector<Book> books;
+    vector<User> users;
+    int nextUserId = 1;
+
+public:
+    // Function to clear input buffer in case of errors
+    void clearInputBuffer() {
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+
+    // Add a new book to the library
+    void addBook() {
+        string isbn, title, author;
+        cout << "Enter ISBN: ";
+        cin >> isbn;
+        cout << "Enter Title: ";
+        clearInputBuffer(); // Clear buffer before getting multi-word title
+        getline(cin, title);
+        cout << "Enter Author: ";
+        getline(cin, author);
+
+        books.emplace_back(isbn, title, author);
+        cout << "Book added successfully!" << endl;
+    }
+
+    // Register a new user
+    void addUser() {
+        string name;
+        cout << "Enter User Name: ";
+        clearInputBuffer();
+        getline(cin, name);
+
+        users.emplace_back(nextUserId, name);
+        cout << "User added successfully with ID: " << nextUserId << endl;
+        nextUserId++;
+    }
+
+    // Function to borrow a book
+    void borrowBook() {
+        string isbn;
+        int userId;
+        cout << "Enter ISBN of the book to borrow: ";
+        cin >> isbn;
+        cout << "Enter User ID: ";
+        if (!(cin >> userId)) {
+            cout << "Invalid User ID input. Please try again." << endl;
+            clearInputBuffer();
+            return;
+        }
+
+        // Find book
+        auto bookIt = find_if(books.begin(), books.end(), [&](const Book& b){ return b.getIsbn() == isbn; });
+        // Find user
+        auto userIt = find_if(users.begin(), users.end(), [&](const User& u){ return u.getId() == userId; });
+
+        if (bookIt != books.end() && userIt != users.end()) {
+            if (!bookIt->getIsBorrowed()) {
+                bookIt->borrowBook();
+                userIt->borrowBook(isbn);
+                cout << "Book borrowed successfully!" << endl;
+            } else {
+                cout << "Error: Book is already borrowed." << endl;
+            }
+        } else {
+            cout << "Error: Book or User not found." << endl;
+        }
+    }
+
+    // Function to return a book
+    void returnBook() {
+        string isbn;
+        int userId;
+        cout << "Enter ISBN of the book to return: ";
+        cin >> isbn;
+        cout << "Enter User ID: ";
+        if (!(cin >> userId)) {
+            cout << "Invalid User ID input. Please try again." << endl;
+            clearInputBuffer();
+            return;
+        }
+
+        // Find book
+        auto bookIt = find_if(books.begin(), books.end(), [&](const Book& b){ return b.getIsbn() == isbn; });
+        // Find user
+        auto userIt = find_if(users.begin(), users.end(), [&](const User& u){ return u.getId() == userId; });
+
+        if (bookIt != books.end() && userIt != users.end()) {
+            if (bookIt->getIsBorrowed()) {
+                bookIt->returnBook();
+                userIt->returnBook(isbn);
+                cout << "Book returned successfully!" << endl;
+            } else {
+                cout << "Error: Book was not borrowed." << endl;
+            }
+        } else {
+            cout << "Error: Book or User not found." << endl;
+        }
+    }
+
+    // List all books
+    void listBooks() const {
+        if (books.empty()) {
+            cout << "No books in the library." << endl;
+        } else {
+            cout << "----- Library Books -----" << endl;
+            for (const auto& book : books) {
+                book.display();
+            }
+            cout << "-------------------------" << endl;
+        }
+    }
+
+    // List all users
+    void listUsers() const {
+        if (users.empty()) {
+            cout << "No users registered." << endl;
+        } else {
+            cout << "----- Registered Users -----" << endl;
+            for (const auto& user : users) {
+                user.display();
+            }
+            cout << "----------------------------" << endl;
+        }
+    }
+};
+
+int main() {
+    Library lib;
+    int choice = 0;
+
+    while (true) {
+        cout << "\nLibrary Management System Menu:" << endl;
+        cout << "1. Add Book" << endl;
+        cout << "2. Add User" << endl;
+        cout << "3. Borrow Book" << endl;
+        cout << "4. Return Book" << endl;
+        cout << "5. List Books" << endl;
+        cout << "6. List Users" << endl;
+        cout << "7. Exit" << endl;
+        cout << "Enter your choice: ";
+
+        if (!(cin >> choice)) {
+            cout << "Invalid input. Please enter a number between 1 and 7." << endl;
+            lib.clearInputBuffer();
+            choice = 0;
+            continue;
+        }
+
+        switch (choice) {
+            case 1:
+                lib.addBook();
+                break;
+            case 2:
+                lib.addUser();
+                break;
+            case 3:
+                lib.borrowBook();
+                break;
+            case 4:
+                lib.returnBook();
+                break;
+            case 5:
+                lib.listBooks();
+                break;
+            case 6:
+                lib.listUsers();
+                break;
+            case 7:
+                cout << "Exiting program. Goodbye!" << endl;
+                return 0;
+            default:
+                cout << "Invalid choice. Please try again." << endl;
+                break;
+        }
+    }
+
+    return 0;
+}
